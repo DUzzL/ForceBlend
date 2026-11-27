@@ -46,6 +46,7 @@ public final class ForceBlendWorldAudit {
         Map<String, Integer> statusMarkers = new TreeMap<>();
         ChunkPositionIndex completeTerrain = new ChunkPositionIndex();
         int[] chunks = {0};
+        int shortRegionFiles = 0;
         try (var paths = Files.list(regionDirectory)) {
             for (Path region : paths.filter(Files::isRegularFile).sorted().toList()) {
                 Matcher matcher = REGION_FILE.matcher(region.getFileName().toString());
@@ -54,6 +55,11 @@ public final class ForceBlendWorldAudit {
                 }
                 int regionX = Integer.parseInt(matcher.group(1));
                 int regionZ = Integer.parseInt(matcher.group(2));
+                // Like Minecraft, treat files shorter than the 8 KiB header as regions without chunks.
+                if (Files.size(region) < RegionScanner.HEADER_BYTES) {
+                    shortRegionFiles++;
+                    continue;
+                }
                 auditRegion(
                     regionDirectory,
                     region,
@@ -69,6 +75,7 @@ public final class ForceBlendWorldAudit {
         }
 
         System.out.println("Chunks: " + chunks[0]);
+        System.out.println("Region files shorter than the header (no chunks): " + shortRegionFiles);
         System.out.println("Statuses: " + statuses);
         System.out.println("Blending markers: " + markers);
         System.out.println("Status/marker combinations: " + statusMarkers);

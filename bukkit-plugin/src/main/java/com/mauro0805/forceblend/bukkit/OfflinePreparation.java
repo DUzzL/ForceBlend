@@ -10,6 +10,7 @@ import com.mauro0805.forceblend.processing.ProcessingOptions;
 import com.mauro0805.forceblend.processing.ProcessingProgress;
 import com.mauro0805.forceblend.processing.ProcessingProgressListener;
 import com.mauro0805.forceblend.processing.ProcessingRegionEvent;
+import com.mauro0805.forceblend.processing.ShortRegionFile;
 import com.mauro0805.forceblend.processing.WorldProcessor;
 import com.mauro0805.forceblend.version.SupportedMinecraftVersions;
 import net.jpountz.lz4.LZ4Factory;
@@ -31,6 +32,9 @@ import java.util.function.Consumer;
 import java.util.logging.Logger;
 
 final class OfflinePreparation {
+    /** Worker output lines with this prefix are relayed at WARNING instead of INFO. */
+    static final String WARNING_PREFIX = "WARNING: ";
+
     private OfflinePreparation() {}
 
     static void run(List<Path> targets, Path backupBase, String version, ForceBlendConfig config, Logger logger)
@@ -67,7 +71,24 @@ final class OfflinePreparation {
         targets.forEach(target -> command.add(target.toString()));
         ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true);
         for (String key : List.of("_JAVA_OPTIONS", "JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS")) builder.environment().remove(key);
-        supervise(builder.start(), logger::info);
+        supervise(builder.start(), line -> relay(line, logger));
+    }
+
+    static void relay(String line, Logger logger) {
+        if (line.startsWith(WARNING_PREFIX)) logger.warning(line.substring(WARNING_PREFIX.length()));
+        else logger.info(line);
+    }
+
+    /**
+     * Warns about a truncated region file. Empty files are routine (worlds may hold thousands), and the worker
+     * output has no debug level, so they only appear in the per-world count.
+     */
+    static void logShortRegionFile(ShortRegionFile file, Consumer<String> log) {
+        if (!file.empty()) {
+            log.accept(WARNING_PREFIX + "Region file " + file.regionFile() + " is only " + file.size()
+                    + " bytes, shorter than the 8 KiB Anvil header; treating it as a region without chunks"
+                    + " like Minecraft does. ForceBlend leaves it unchanged");
+        }
     }
 
     static void supervise(Process worker, Consumer<String> log) throws IOException {
@@ -155,6 +176,9 @@ final class OfflinePreparation {
             @Override public boolean detailedEventsEnabled() { return config.detailedLoggingEnabled(); }
             @Override public void onRegionEvent(ProcessingRegionEvent event) { log.accept("Region: " + event); }
             @Override public void onChunkEvent(ChunkProcessingEvent event) { log.accept("Chunk: " + event); }
+            @Override public void onShortRegionFile(ShortRegionFile file) {
+                logShortRegionFile(file, log);
+            }
         };
         for (Path target : targets) {
             if (config.runMode() == RunMode.ONCE && WorldPreparationState.isComplete(target)) {
@@ -169,6 +193,10 @@ final class OfflinePreparation {
                     new ProcessingOptions(WorkerBudget.forHeap(config.processingThreads(),
                             Runtime.getRuntime().availableProcessors(),
                             (int) (Runtime.getRuntime().maxMemory() / (1024L * 1024L))).threads(), maximum), progress);
+            if (plan.summary().shortRegionFiles() > 0) {
+                log.accept("Region files without chunks left unchanged: empty=" + plan.summary().emptyRegionFiles()
+                        + "; truncated=" + plan.summary().truncatedRegionFiles());
+            }
             if (plan.summary().discoveredChunks() == 0) {
                 log.accept("No terrain found; completion was not recorded: " + target.getFileName());
                 continue;

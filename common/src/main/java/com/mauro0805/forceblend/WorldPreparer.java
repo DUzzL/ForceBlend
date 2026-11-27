@@ -15,6 +15,7 @@ import com.mauro0805.forceblend.processing.ProcessingProgress;
 import com.mauro0805.forceblend.processing.ProcessingProgressListener;
 import com.mauro0805.forceblend.processing.ProcessingRegionEvent;
 import com.mauro0805.forceblend.processing.ProcessingReport;
+import com.mauro0805.forceblend.processing.ShortRegionFile;
 import com.mauro0805.forceblend.processing.WorldProcessor;
 import com.mauro0805.forceblend.version.SupportedMinecraftVersions;
 import org.slf4j.Logger;
@@ -55,13 +56,42 @@ public final class WorldPreparer {
             config.resolvedProcessingThreads(Runtime.getRuntime().availableProcessors()),
             maximumChunks
         );
-        return WorldProcessor.analyze(
+        ProcessingPlan plan = WorldProcessor.analyze(
             levelId,
             overworldDirectory(worldDirectory),
             SupportedMinecraftVersions.profileFor(minecraftVersion),
             options,
             listener
         );
+        logShortRegionFileSummary(levelId, plan);
+        return plan;
+    }
+
+    /**
+     * Logs one region file shorter than the Anvil header. Empty files are routine and stay at debug level.
+     */
+    public static void logShortRegionFile(ShortRegionFile file) {
+        if (file.empty()) {
+            LOGGER.debug("Treating empty region file {} as a region without chunks", file.regionFile());
+        } else {
+            LOGGER.warn(
+                "Region file {} is only {} bytes, shorter than the 8 KiB Anvil header; treating it as a region "
+                    + "without chunks like Minecraft does. ForceBlend leaves it unchanged",
+                file.regionFile(),
+                file.size()
+            );
+        }
+    }
+
+    private static void logShortRegionFileSummary(String levelId, ProcessingPlan plan) {
+        if (plan.summary().shortRegionFiles() > 0) {
+            LOGGER.info(
+                "World '{}': {} empty and {} truncated region files contain no chunks and were left unchanged",
+                levelId,
+                plan.summary().emptyRegionFiles(),
+                plan.summary().truncatedRegionFiles()
+            );
+        }
     }
 
     public static ProcessingReport apply(
@@ -174,6 +204,11 @@ public final class WorldPreparer {
             @Override
             public void onChunkEvent(ChunkProcessingEvent event) {
                 LOGGER.info("ForceBlend chunk: {}", event);
+            }
+
+            @Override
+            public void onShortRegionFile(ShortRegionFile file) {
+                logShortRegionFile(file);
             }
         };
     }

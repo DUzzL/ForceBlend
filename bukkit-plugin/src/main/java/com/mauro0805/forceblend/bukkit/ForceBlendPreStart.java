@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Handler;
+import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
@@ -56,7 +57,10 @@ public final class ForceBlendPreStart {
             Logger logger = Logger.getAnonymousLogger();
             logger.setUseParentHandlers(false);
             logger.addHandler(new Handler() {
-                @Override public void publish(LogRecord record) { output.println(record.getMessage()); }
+                @Override public void publish(LogRecord record) {
+                    boolean warning = record.getLevel().intValue() >= Level.WARNING.intValue();
+                    output.println(warning ? OfflinePreparation.WARNING_PREFIX + record.getMessage() : record.getMessage());
+                }
                 @Override public void flush() { output.flush(); }
                 @Override public void close() { output.flush(); }
             });

@@ -22,4 +22,13 @@ public interface ProcessingProgressListener {
 
     default void onChunkEvent(ChunkProcessingEvent event) {
     }
+
+    /**
+     * Reported once per analysis for every region file shorter than the Anvil header, regardless of
+     * {@link #detailedEventsEnabled()}. Such files are treated as regions without chunks and are never modified.
+     * Callers should log truncated files as warnings and empty files at most at debug level, because worlds can
+     * contain thousands of zero-byte region files.
+     */
+    default void onShortRegionFile(ShortRegionFile file) {
+    }
 }

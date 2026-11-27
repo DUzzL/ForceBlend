@@ -12,6 +12,7 @@ import com.mauro0805.forceblend.processing.ProcessingProgress;
 import com.mauro0805.forceblend.processing.ProcessingProgressListener;
 import com.mauro0805.forceblend.processing.ProcessingRegionEvent;
 import com.mauro0805.forceblend.processing.ProcessingReport;
+import com.mauro0805.forceblend.processing.ShortRegionFile;
 
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
@@ -221,6 +222,11 @@ public final class WorldOpenWorkflow {
                 public void onChunkEvent(ChunkProcessingEvent event) {
                     WorldPreparer.LOGGER.info("ForceBlend '{}': {} chunk [{}, {}] {}", levelId,
                         event.phase(), event.chunkX(), event.chunkZ(), event.outcome());
+                }
+
+                @Override
+                public void onShortRegionFile(ShortRegionFile file) {
+                    WorldPreparer.logShortRegionFile(file);
                 }
             };
         }

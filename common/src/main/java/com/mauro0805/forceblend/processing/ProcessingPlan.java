@@ -60,7 +60,7 @@ public final class ProcessingPlan {
             regionDirectory,
             profile,
             options,
-            new ProcessingPlanSummary(0, 0, 0, 0, 0, 0, 0, 0, 0L, 0L),
+            new ProcessingPlanSummary(0, 0, 0, 0, 0, 0, 0, 0, 0L, 0L, 0, 0),
             Duration.ZERO,
             List.of(),
             0

@@ -13,6 +13,9 @@ import java.util.List;
 import java.util.logging.Level;
 
 import com.mauro0805.forceblend.processing.ProcessingOptions;
+import com.mauro0805.forceblend.processing.ProcessingProgress;
+import com.mauro0805.forceblend.processing.ProcessingProgressListener;
+import com.mauro0805.forceblend.processing.ShortRegionFile;
 import com.mauro0805.forceblend.processing.WorldProcessor;
 import com.mauro0805.forceblend.version.SupportedMinecraftVersions;
 
@@ -65,15 +68,23 @@ public final class ForceBlendPlugin extends JavaPlugin implements Listener {
                 stage = "read-only analysis";
                 String version = BukkitVersion.minecraftVersion(getServer().getBukkitVersion());
                 var profile = SupportedMinecraftVersions.profileFor(version);
+                ProcessingProgressListener listener = new ProcessingProgressListener() {
+                    @Override public void onProgress(ProcessingProgress progress) {}
+                    @Override public void onShortRegionFile(ShortRegionFile file) {
+                        OfflinePreparation.logShortRegionFile(file, line -> OfflinePreparation.relay(line, getLogger()));
+                    }
+                };
                 for (Path target : targets) {
                     Path terrain = WorldTargets.terrainDirectory(target);
                     var plan = WorldProcessor.analyze(target.getFileName().toString(), terrain, profile,
                             new ProcessingOptions(processing.resolvedProcessingThreads(Runtime.getRuntime().availableProcessors()),
                                     processing.hasChunkLimit() ? (int) Math.min(Integer.MAX_VALUE, processing.maximumChunksPerRun())
-                                            : ProcessingOptions.UNLIMITED_CHUNKS));
+                                            : ProcessingOptions.UNLIMITED_CHUNKS), listener);
                     getLogger().info("Read-only blending analysis: discovered=" + plan.summary().discoveredChunks()
                             + "; affected=" + plan.summary().affectedChunks()
-                            + "; selected=" + plan.summary().selectedChunks() + "; deferred=" + plan.summary().deferredChunks());
+                            + "; selected=" + plan.summary().selectedChunks() + "; deferred=" + plan.summary().deferredChunks()
+                            + "; empty region files=" + plan.summary().emptyRegionFiles()
+                            + "; truncated region files=" + plan.summary().truncatedRegionFiles());
                 }
             }
         } catch (IOException | IllegalArgumentException exception) {
