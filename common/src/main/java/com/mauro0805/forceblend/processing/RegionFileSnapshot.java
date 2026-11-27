@@ -9,6 +9,7 @@ final class RegionFileSnapshot {
     private final long lastModifiedMillis;
     private final byte[] headerDigest;
     private final Map<Integer, byte[]> externalChunkDigests;
+    private final boolean belowHeaderSize;
 
     RegionFileSnapshot(
         long size,
@@ -17,6 +18,7 @@ final class RegionFileSnapshot {
         Map<Integer, byte[]> externalChunkDigests
     ) {
         this.size = size;
+        this.belowHeaderSize = size < RegionScanner.HEADER_BYTES;
         this.lastModifiedMillis = lastModifiedMillis;
         this.headerDigest = headerDigest.clone();
         Map<Integer, byte[]> copiedDigests = new TreeMap<>();
@@ -26,6 +28,13 @@ final class RegionFileSnapshot {
 
     long size() {
         return size;
+    }
+
+    /**
+     * Whether the file was shorter than the Anvil header and therefore analyzed as a region without chunks.
+     */
+    boolean belowHeaderSize() {
+        return belowHeaderSize;
     }
 
     long lastModifiedMillis() {

@@ -26,7 +26,7 @@ public final class RegionScanner {
     private static final int CHUNKS_PER_REGION = ChunkPositionIndex.CHUNKS_PER_REGION;
     private static final int SECTOR_BYTES = 4096;
     private static final int HEADER_SECTORS = 2;
-    private static final int HEADER_BYTES = HEADER_SECTORS * SECTOR_BYTES;
+    static final int HEADER_BYTES = HEADER_SECTORS * SECTOR_BYTES;
     private static final int EXTERNAL_STREAM_FLAG = 0x80;
     private static final int MAX_INTERNAL_PAYLOAD_BYTES = 1_044_475;
     private static final Pattern REGION_FILE_PATTERN =
@@ -98,7 +98,22 @@ public final class RegionScanner {
         ChunkPositionIndex completeTerrain = new ChunkPositionIndex();
         int discoveredChunks = 0;
         long analyzedRegionBytes = 0L;
+        int emptyRegionFiles = 0;
+        int truncatedRegionFiles = 0;
         for (AnalyzedRegion region : analyzedRegions) {
+            // Short regions contribute no terrain, so their neighbours become frontier chunks like any
+            // other border to missing terrain.
+            if (region.snapshot().belowHeaderSize()) {
+                if (region.snapshot().size() == 0L) {
+                    emptyRegionFiles++;
+                } else {
+                    truncatedRegionFiles++;
+                }
+                notifyShortRegionFile(
+                    progressListener,
+                    new ShortRegionFile(region.regionFile(), region.snapshot().size())
+                );
+            }
             discoveredChunks = Math.addExact(discoveredChunks, region.discoveredChunks());
             analyzedRegionBytes = Math.addExact(analyzedRegionBytes, region.snapshot().size());
             for (int index = region.completeTerrain().nextSetBit(0);
@@ -180,7 +195,9 @@ public final class RegionScanner {
             affectedRegions,
             selectedRegions,
             analyzedRegionBytes,
-            selectedRegionBytes
+            selectedRegionBytes,
+            emptyRegionFiles,
+            truncatedRegionFiles
         );
         emitAnalysisChunkEvents(plannedRegions, progressListener, analysisDuration);
         tracker.finish(
@@ -297,7 +314,9 @@ public final class RegionScanner {
             preparedChunks,
             repairedChunks,
             skippedChunks,
-            plan.alreadyPreparedChunks()
+            plan.alreadyPreparedChunks(),
+            plan.summary().emptyRegionFiles(),
+            plan.summary().truncatedRegionFiles()
         );
         applicationTracker.finish(
             ProcessingPhase.COMPLETE,
@@ -410,6 +429,11 @@ public final class RegionScanner {
     ) throws IOException {
         Path regionDirectory = plan.regionDirectory();
         Path regionFile = plannedRegion.regionFile();
+        if (plannedRegion.snapshot().belowHeaderSize()) {
+            // Short regions hold no chunks and are never selected. Minecraft rewrites them itself when it first
+            // saves a chunk there, so ForceBlend must not replace, extend or delete them.
+            throw new IOException("Refusing to write a region file shorter than the Anvil header: " + regionFile);
+        }
         Path temporaryRegion = Files.createTempFile(
             regionDirectory,
             regionFile.getFileName().toString() + ".forceblend-",
@@ -574,6 +598,14 @@ public final class RegionScanner {
                     )
                 );
             }
+        }
+    }
+
+    private static void notifyShortRegionFile(ProcessingProgressListener listener, ShortRegionFile file) {
+        try {
+            listener.onShortRegionFile(file);
+        } catch (RuntimeException ignored) {
+            // Diagnostics are observational and must not change processing behavior.
         }
     }
 
@@ -1222,10 +1254,23 @@ public final class RegionScanner {
     }
 
     private record RegionHeader(RegionLocation[] locations, int[] timestamps, byte[] digest) {
+        /**
+         * Reads and validates the Anvil header. A file shorter than the header is an empty region, as in
+         * Minecraft's own RegionFile: no chunk can be stored in it, because chunk data starts at sector 2.
+         * Its location entries are therefore ignored, and its digest covers the bytes that are present so
+         * that stale-plan checks still notice any change before application.
+         */
         private static RegionHeader readAndValidate(RandomAccessFile source, Path regionFile) throws IOException {
             long fileLength = source.length();
             if (fileLength < HEADER_BYTES) {
-                throw new EOFException("Region file is shorter than the 8 KiB Anvil header: " + regionFile);
+                byte[] presentBytes = new byte[(int) fileLength];
+                source.seek(0L);
+                source.readFully(presentBytes);
+                return new RegionHeader(
+                    new RegionLocation[CHUNKS_PER_REGION],
+                    new int[CHUNKS_PER_REGION],
+                    sha256(presentBytes)
+                );
             }
 
             long sectorsLong = (fileLength + SECTOR_BYTES - 1) / SECTOR_BYTES;

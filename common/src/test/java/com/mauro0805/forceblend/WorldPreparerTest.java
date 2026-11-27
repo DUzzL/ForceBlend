@@ -16,6 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -124,12 +125,27 @@ final class WorldPreparerTest {
         Path world = Files.createDirectories(game.resolve("world"));
         Path regions = Files.createDirectories(world.resolve("region"));
         Path malformed = regions.resolve("r.0.0.mca");
-        byte[] original = {1, 2, 3};
+        // A full header whose first entry points into the timestamp table.
+        byte[] original = ByteBuffer.allocate(8192).putInt(0, 1 << 8 | 1).array();
         Files.write(malformed, original);
 
         assertThrows(IOException.class, () -> WorldPreparer.prepare("world", world, game, "26.3"));
         assertArrayEquals(original, Files.readAllBytes(malformed));
         assertFalse(WorldPreparationState.isComplete(world));
+    }
+
+    @Test
+    void aTruncatedRegionFileIsAnEmptyRegionAndStaysUntouched(@TempDir Path game) throws Exception {
+        Path world = Files.createDirectories(game.resolve("world"));
+        Path regions = Files.createDirectories(world.resolve("region"));
+        Path truncated = regions.resolve("r.0.0.mca");
+        byte[] original = {1, 2, 3};
+        Files.write(truncated, original);
+
+        assertTrue(WorldPreparer.prepare("world", world, game, "26.3").isEmpty());
+        assertArrayEquals(original, Files.readAllBytes(truncated));
+        assertFalse(WorldPreparationState.isComplete(world));
+        assertFalse(Files.exists(game.resolve("backups")));
     }
 
     @Test

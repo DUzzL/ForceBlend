@@ -2,6 +2,15 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- Region files shorter than the 8 KiB header no longer stop preparation. Minecraft creates empty `.mca` files
+  regularly, for example for `/locate`, explorer maps, eyes of ender and with pre-generators. Like Minecraft,
+  ForceBlend now treats them as regions without chunks, so chunks next to them count as the edge of the terrain.
+  Empty files are only logged at debug level. Files between 1 and 8191 bytes get one warning each. Both kinds are
+  counted in the summary and are never written, extended or deleted. Any other damage to a region still stops
+  preparation safely.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin
