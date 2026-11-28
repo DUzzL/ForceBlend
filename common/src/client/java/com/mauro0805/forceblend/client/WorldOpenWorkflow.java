@@ -240,7 +240,9 @@ public final class WorldOpenWorkflow {
             Thread worker = new Thread(() -> {
                 try {
                     action.run();
-                } catch (IOException | RuntimeException exception) {
+                } catch (IOException | RuntimeException | Error exception) {
+                    // Errors must reach the failure screen too. Otherwise the thread dies silently, the progress
+                    // screen never closes and every later world opening is refused because the session stays active.
                     WorldPreparer.LOGGER.error("ForceBlend could not prepare world '{}'", levelId, exception);
                     dispatch(() -> failure(exception));
                 }
@@ -261,7 +263,7 @@ public final class WorldOpenWorkflow {
             });
         }
 
-        void failure(Exception exception) {
+        void failure(Throwable exception) {
             NativeScreen screen = new NativeScreen("ForceBlend failed");
             screen.content(view -> {
                 view.line("ForceBlend could not prepare this world");
