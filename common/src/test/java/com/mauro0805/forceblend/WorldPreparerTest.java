@@ -69,8 +69,29 @@ final class WorldPreparerTest {
         saveConfig(game, new ForceBlendConfig(true, false, false, 0, 1, RunMode.EVERY_OPEN));
 
         assertEquals(1, WorldPreparer.prepare("world", world, game, "26.3").orElseThrow().preparedChunks());
+        assertEquals(1, backups(game).size());
+        Path region = world.resolve("region").resolve("r.0.0.mca");
+        byte[] prepared = Files.readAllBytes(region);
+        // Nothing is left to change, so the second opening neither writes terrain nor needs another backup.
         assertEquals(0, WorldPreparer.prepare("world", world, game, "26.3").orElseThrow().preparedChunks());
-        assertEquals(2, backups(game).size());
+        assertArrayEquals(prepared, Files.readAllBytes(region));
+        assertEquals(1, backups(game).size());
+    }
+
+    @Test
+    void aWorldThatNeedsNoChangesIsMarkedCompleteWithoutABackup(@TempDir Path game) throws Exception {
+        Path world = Files.createDirectories(game.resolve("world"));
+        writeChunk(world, 0);
+        saveConfig(game, new ForceBlendConfig(true, false, false, 0, 1, RunMode.EVERY_OPEN));
+        WorldPreparer.prepare("world", world, game, "26.3").orElseThrow();
+        assertFalse(WorldPreparationState.isComplete(world));
+        saveConfig(game, new ForceBlendConfig(true, false, false, 0, 1, RunMode.ONCE));
+
+        ProcessingReport report = WorldPreparer.prepare("world", world, game, "26.3").orElseThrow();
+
+        assertEquals(0, report.preparedChunks());
+        assertTrue(WorldPreparationState.isComplete(world));
+        assertEquals(1, backups(game).size());
     }
 
     @Test

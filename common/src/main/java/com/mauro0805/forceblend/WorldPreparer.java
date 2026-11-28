@@ -73,7 +73,12 @@ public final class WorldPreparer {
         BackupProgressListener backupListener,
         ProcessingProgressListener progressListener
     ) throws IOException {
-        if (plan.summary().discoveredChunks() > 0 && (backupRequired || config.automaticBackupEnabled())) {
+        boolean backupWanted = backupRequired || config.automaticBackupEnabled();
+        if (backupWanted && plan.summary().discoveredChunks() > 0 && plan.summary().selectedChunks() == 0) {
+            // Only regions with selected chunks are rewritten, so the world stays byte-for-byte unchanged.
+            LOGGER.info("No chunks in world '{}' need changes; no backup was created", plan.levelId());
+        }
+        if (backupWanted && plan.summary().selectedChunks() > 0) {
             LOGGER.info("Creating a complete backup for world '{}' before processing", plan.levelId());
             BackupResult backup = new WorldBackupService().createBackup(
                 worldDirectory,
@@ -91,11 +96,7 @@ public final class WorldPreparer {
             );
         }
         ProcessingReport report = WorldProcessor.apply(plan, progressListener);
-        if (config.runMode() == RunMode.ONCE
-            && plan.summary().discoveredChunks() > 0
-            && plan.summary().deferredChunks() == 0) {
-            WorldPreparationState.markComplete(worldDirectory);
-        }
+        recordCompletion(plan, worldDirectory, config);
         LOGGER.info(
             "ForceBlend completed '{}': {} chunks prepared, {} unsafe markers repaired, {} deferred",
             plan.levelId(),
@@ -104,6 +105,25 @@ public final class WorldPreparer {
             plan.summary().deferredChunks()
         );
         return report;
+    }
+
+    /**
+     * Writes the once-mode completion marker when the plan covered every affected chunk of an existing world.
+     *
+     * @return whether the marker was written
+     */
+    public static boolean recordCompletion(
+        ProcessingPlan plan,
+        Path worldDirectory,
+        ForceBlendConfig config
+    ) throws IOException {
+        if (config.runMode() == RunMode.ONCE
+            && plan.summary().discoveredChunks() > 0
+            && plan.summary().deferredChunks() == 0) {
+            WorldPreparationState.markComplete(worldDirectory);
+            return true;
+        }
+        return false;
     }
 
     public static Optional<ProcessingReport> prepare(

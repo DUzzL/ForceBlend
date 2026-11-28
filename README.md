@@ -42,7 +42,8 @@ Edit `<game>/config/forceblend.properties` or use Fabric Mod Menu. Settings are 
 
 Completed runs record `forceblend.json`; legacy `forceblendonce.json` markers are honored. Failed, empty or
 chunk-limited unfinished runs do not record completion. Use `every-open` after later imports or deletions.
-Client backups are enabled by default. Dedicated-server preparation always requires a completed backup.
+Client backups are enabled by default. Dedicated-server preparation always requires a completed backup before it
+changes any chunk. When no chunk needs changes, no backup is made.
 
 ## Paper, Purpur and Spigot servers
 
