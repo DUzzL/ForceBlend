@@ -118,7 +118,7 @@ public final class WorldOpenWorkflow {
                 screen.content(view -> {
                     view.line("ForceBlend: no changes needed");
                     view.line(summary.discoveredChunks() + " chunks scanned");
-                    view.button("Open world", this::resume);
+                    view.button("Open world", () -> resumeWithoutChanges(plan));
                     view.button("Cancel", this::cancel);
                 }).onClose(this::cancel);
             } else {
@@ -278,6 +278,17 @@ public final class WorldOpenWorkflow {
                 ACTIVE.set(false);
                 cancel.run();
             }
+        }
+
+        void resumeWithoutChanges(ProcessingPlan plan) {
+            // Like the server path, record once mode as done, so the next opening does not scan the world again.
+            try {
+                WorldPreparer.recordCompletion(plan, world, config);
+            } catch (IOException exception) {
+                WorldPreparer.LOGGER.warn("ForceBlend could not record that world '{}' needs no changes", levelId,
+                    exception);
+            }
+            resume();
         }
 
         void resume() {

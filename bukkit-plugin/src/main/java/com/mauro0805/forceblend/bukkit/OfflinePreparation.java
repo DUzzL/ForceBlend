@@ -180,18 +180,23 @@ final class OfflinePreparation {
                     .map(duration -> Long.toString(duration.toMillis())).orElse("unknown") + " (backup excluded)");
             if (analysisOnly) continue;
             leases.validate();
-            long[] nextBackupLog = {0};
-            var backup = new WorldBackupService().createBackup(target,
-                    WorldBackupService.defaultBackupRoot(backupBase), target.getFileName().toString(),
-                    BackupCancellationToken.NEVER_CANCELLED, event -> {
-                        long now = System.nanoTime();
-                        if (now >= nextBackupLog[0] || event.completedFiles() == event.totalFiles()) {
-                            log.accept("Backup progress: files=" + event.completedFiles() + "/" + event.totalFiles()
-                                    + "; bytes=" + event.completedBytes() + "/" + event.totalBytes());
-                            nextBackupLog[0] = now + TimeUnit.SECONDS.toNanos(5);
-                        }
-                    });
-            log.accept("Mandatory backup completed: " + backup.archive().getFileName());
+            if (plan.summary().selectedChunks() == 0) {
+                // Only regions with selected chunks are rewritten, so the world stays byte-for-byte unchanged.
+                log.accept("No chunks need changes; no backup was created: " + target.getFileName());
+            } else {
+                long[] nextBackupLog = {0};
+                var backup = new WorldBackupService().createBackup(target,
+                        WorldBackupService.defaultBackupRoot(backupBase), target.getFileName().toString(),
+                        BackupCancellationToken.NEVER_CANCELLED, event -> {
+                            long now = System.nanoTime();
+                            if (now >= nextBackupLog[0] || event.completedFiles() == event.totalFiles()) {
+                                log.accept("Backup progress: files=" + event.completedFiles() + "/" + event.totalFiles()
+                                        + "; bytes=" + event.completedBytes() + "/" + event.totalBytes());
+                                nextBackupLog[0] = now + TimeUnit.SECONDS.toNanos(5);
+                            }
+                        });
+                log.accept("Mandatory backup completed: " + backup.archive().getFileName());
+            }
             leases.validate();
             var report = WorldProcessor.apply(plan, progress);
             leases.validate();
