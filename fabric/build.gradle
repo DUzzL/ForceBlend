@@ -120,6 +120,10 @@ tasks.register("forceBlendWorldAudit", JavaExec) {
 
 tasks.named("test") {
     useJUnitPlatform()
+    // The default temporary directory on macOS is under /var, a symbolic link, which the backup checks refuse.
+    def temporaryDirectory = layout.buildDirectory.dir("test-tmp")
+    doFirst { temporaryDirectory.get().asFile.mkdirs() }
+    systemProperty "java.io.tmpdir", temporaryDirectory.get().asFile.absolutePath
     testLogging {
         events "failed", "skipped"
         exceptionFormat = "full"
