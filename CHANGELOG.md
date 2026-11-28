@@ -2,6 +2,11 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- If preparation on the client stops with an error such as running out of memory, the failure screen now appears.
+  Before, the progress screen stayed open for good and no world could be opened until Minecraft was restarted.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin
