@@ -2,6 +2,13 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- Backups no longer fail when the game directory is reached through a symbolic link, for example a launcher
+  instance folder moved to another drive. Links above the game directory are resolved first. A linked `backups`
+  folder inside the game directory is still refused, and the check that the backup does not overlap the world now
+  also compares the resolved paths.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin
