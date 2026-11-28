@@ -11,9 +11,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -21,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -306,6 +311,31 @@ final class ProcessingPlanTest {
         assertEquals(1, report.preparedChunks());
         assertTrue(hasExpectedMarker(world, 0, 0));
         assertTrue(isExternalChunk(world, 0, 0));
+        assertNoForceBlendArtifacts(world);
+    }
+
+    @Test
+    void rewrittenRegionAndExternalFilesKeepTheirPermissions(@TempDir Path temporary) throws Exception {
+        Path world = Files.createDirectories(temporary.resolve("shared-world"));
+        writeSingleExternalChunk(world, 0, 0);
+        Path regionFile = regionFile(world, 0, 0);
+        Path externalFile = externalChunkFile(world, 0, 0);
+        Assumptions.assumeTrue(
+            Files.getFileAttributeView(regionFile, PosixFileAttributeView.class) != null,
+            "POSIX permissions are unavailable on this file system"
+        );
+        Set<PosixFilePermission> shared = PosixFilePermissions.fromString("rw-rw-r--");
+        Files.setPosixFilePermissions(regionFile, shared);
+        Files.setPosixFilePermissions(externalFile, shared);
+
+        ProcessingReport report = WorldProcessor.apply(
+            WorldProcessor.analyze("shared-permissions", world, PROFILE, ProcessingOptions.DEFAULT)
+        );
+
+        assertEquals(1, report.preparedChunks());
+        assertTrue(isExternalChunk(world, 0, 0));
+        assertEquals(shared, Files.getPosixFilePermissions(regionFile));
+        assertEquals(shared, Files.getPosixFilePermissions(externalFile));
         assertNoForceBlendArtifacts(world);
     }
 

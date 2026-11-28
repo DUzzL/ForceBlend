@@ -4,8 +4,11 @@ import com.mauro0805.forceblend.version.BlendingProfile;
 import net.querz.nbt.io.NBTSerializer;
 
 import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.PosixFileAttributeView;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
@@ -415,6 +418,12 @@ public final class RegionScanner {
             regionFile.getFileName().toString() + ".forceblend-",
             ".tmp"
         );
+        try {
+            copyPermissions(regionFile, temporaryRegion);
+        } catch (IOException | RuntimeException exception) {
+            Files.deleteIfExists(temporaryRegion);
+            throw exception;
+        }
         List<PendingExternalChunk> pendingExternalChunks = new ArrayList<>();
         int preparedChunks = 0;
         int repairedChunks = 0;
@@ -502,6 +511,7 @@ public final class RegionScanner {
                         if (changed) {
                             pendingExternalChunks.add(stageExternalChunk(
                                 regionDirectory,
+                                regionFile,
                                 chunkX,
                                 chunkZ,
                                 outputPayload
@@ -719,6 +729,7 @@ public final class RegionScanner {
 
     private static PendingExternalChunk stageExternalChunk(
         Path regionDirectory,
+        Path regionFile,
         int chunkX,
         int chunkZ,
         byte[] payload
@@ -732,8 +743,42 @@ public final class RegionScanner {
             "c." + chunkX + "." + chunkZ + ".forceblend-",
             ".tmp"
         );
-        Files.write(temporary, payload);
+        try {
+            copyPermissions(Files.exists(target, LinkOption.NOFOLLOW_LINKS) ? target : regionFile, temporary);
+            // Forced like the region file, so the committed region never points at a partly written stream.
+            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE)) {
+                ByteBuffer buffer = ByteBuffer.wrap(payload);
+                while (buffer.hasRemaining()) {
+                    channel.write(buffer);
+                }
+                channel.force(true);
+            }
+        } catch (IOException | RuntimeException exception) {
+            Files.deleteIfExists(temporary);
+            throw exception;
+        }
         return new PendingExternalChunk(temporary, target);
+    }
+
+    /**
+     * Temporary files are created readable by their owner only. Give a replacement the permissions of the file it
+     * replaces, so that other accounts sharing the world, such as a server group or a map renderer, keep access.
+     */
+    static void copyPermissions(Path reference, Path replacement) throws IOException {
+        PosixFileAttributeView source = Files.getFileAttributeView(
+            reference,
+            PosixFileAttributeView.class,
+            LinkOption.NOFOLLOW_LINKS
+        );
+        PosixFileAttributeView target = Files.getFileAttributeView(
+            replacement,
+            PosixFileAttributeView.class,
+            LinkOption.NOFOLLOW_LINKS
+        );
+        if (source == null || target == null) {
+            return;
+        }
+        target.setPermissions(source.readAttributes().permissions());
     }
 
     private static Path externalChunkPath(Path regionDirectory, int chunkX, int chunkZ) {
