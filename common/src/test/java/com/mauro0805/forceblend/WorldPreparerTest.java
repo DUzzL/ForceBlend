@@ -1,5 +1,7 @@
 package com.mauro0805.forceblend;
 
+import com.mauro0805.forceblend.backup.BackupProgress;
+import com.mauro0805.forceblend.backup.BackupProgressListener;
 import com.mauro0805.forceblend.config.ForceBlendConfig;
 import com.mauro0805.forceblend.config.ForceBlendConfigStore;
 import com.mauro0805.forceblend.config.RunMode;
@@ -19,6 +21,7 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.ZipFile;
@@ -26,6 +29,41 @@ import java.util.zip.ZipFile;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class WorldPreparerTest {
+    @Test
+    void headlessBackupProgressIsLoggedFirstThrottledAndLast() {
+        List<String> lines = new ArrayList<>();
+        long[] now = {0};
+        BackupProgressListener listener = WorldPreparer.headlessBackupProgress("world", lines::add, () -> now[0]);
+        long gib = 1024L * 1024L * 1024L;
+
+        listener.onProgress(new BackupProgress(4, 40 * gib, 1, gib, "level.dat"));
+        now[0] = WorldPreparer.BACKUP_PROGRESS_INTERVAL_NANOS - 1;
+        listener.onProgress(new BackupProgress(4, 40 * gib, 2, 10 * gib, "region/r.0.0.mca"));
+        now[0] = WorldPreparer.BACKUP_PROGRESS_INTERVAL_NANOS;
+        listener.onProgress(new BackupProgress(4, 40 * gib, 3, 20 * gib, "region/r.0.1.mca"));
+        now[0]++;
+        listener.onProgress(new BackupProgress(4, 40 * gib, 4, 40 * gib, "region/r.1.0.mca"));
+
+        assertEquals(3, lines.size());
+        assertTrue(lines.get(0).contains("2.5% (1/4 files, 1.00 GiB/40.00 GiB)"), lines.get(0));
+        assertEquals(
+            "ForceBlend backup of 'world': 50.0% (3/4 files, 20.00 GiB/40.00 GiB), about 10s remaining",
+            lines.get(1)
+        );
+        assertTrue(lines.get(2).contains("100.0% (4/4 files"), lines.get(2));
+    }
+
+    @Test
+    void backupProgressDescriptionHandlesSmallAndEmptyWorlds() {
+        assertEquals(
+            "ForceBlend backup of 'w': 50.0% (1/2 files, 0.5 MiB/1.0 MiB), about 1h 2m remaining",
+            WorldPreparer.describeBackupProgress("w", new BackupProgress(2, 1 << 20, 1, 1 << 19, "a"),
+                3_720_000_000_000L)
+        );
+        assertTrue(WorldPreparer.describeBackupProgress("w", new BackupProgress(1, 0, 1, 0, "a"), 0)
+            .contains("100.0% (1/1 files, 0.0 MiB/0.0 MiB), about 0s remaining"));
+    }
+
     @Test
     void headlessRunBacksUpOriginalDataAndSkipsTheSecondOpening(@TempDir Path game) throws Exception {
         Path world = Files.createDirectories(game.resolve("world"));

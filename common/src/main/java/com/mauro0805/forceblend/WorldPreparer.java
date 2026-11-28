@@ -1,6 +1,7 @@
 package com.mauro0805.forceblend;
 
 import com.mauro0805.forceblend.backup.BackupCancellationToken;
+import com.mauro0805.forceblend.backup.BackupProgress;
 import com.mauro0805.forceblend.backup.BackupProgressListener;
 import com.mauro0805.forceblend.backup.BackupResult;
 import com.mauro0805.forceblend.backup.WorldBackupService;
@@ -23,11 +24,15 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 
 public final class WorldPreparer {
     public static final Logger LOGGER = LoggerFactory.getLogger("forceblend");
     private static final Path MODERN_OVERWORLD_PATH = Path.of("dimensions", "minecraft", "overworld");
+    static final long BACKUP_PROGRESS_INTERVAL_NANOS = 10_000_000_000L;
 
     private WorldPreparer() {
     }
@@ -136,9 +141,72 @@ public final class WorldPreparer {
             gameDirectory,
             config,
             true,
-            BackupProgressListener.NONE,
+            headlessBackupProgress(levelId, LOGGER::info, System::nanoTime),
             listener
         ));
+    }
+
+    /**
+     * Logs the first update, then at most one update per interval, and always the final file. Large worlds can take
+     * hours to archive, and without these lines a dedicated server looks frozen after the backup starts.
+     */
+    static BackupProgressListener headlessBackupProgress(String levelId, Consumer<String> log, LongSupplier nanoTime) {
+        long startNanos = nanoTime.getAsLong();
+        return new BackupProgressListener() {
+            private boolean first = true;
+            private long nextLogNanos;
+
+            @Override
+            public void onProgress(BackupProgress progress) {
+                long now = nanoTime.getAsLong();
+                boolean last = progress.completedFiles() == progress.totalFiles();
+                if (first || last || now - nextLogNanos >= 0) {
+                    first = false;
+                    nextLogNanos = now + BACKUP_PROGRESS_INTERVAL_NANOS;
+                    log.accept(describeBackupProgress(levelId, progress, now - startNanos));
+                }
+            }
+        };
+    }
+
+    static String describeBackupProgress(String levelId, BackupProgress progress, long elapsedNanos) {
+        double fraction = progress.totalBytes() == 0
+            ? (progress.totalFiles() == 0 ? 1.0 : (double) progress.completedFiles() / progress.totalFiles())
+            : (double) progress.completedBytes() / progress.totalBytes();
+        String remaining = "unknown";
+        if (fraction > 0 && fraction < 1 && elapsedNanos > 0) {
+            long remainingSeconds = (long) (elapsedNanos / 1e9 * (1 - fraction) / fraction);
+            remaining = formatDuration(remainingSeconds);
+        } else if (fraction >= 1) {
+            remaining = "0s";
+        }
+        return String.format(
+            Locale.ROOT,
+            "ForceBlend backup of '%s': %.1f%% (%d/%d files, %s/%s), about %s remaining",
+            levelId,
+            fraction * 100,
+            progress.completedFiles(),
+            progress.totalFiles(),
+            formatBytes(progress.completedBytes()),
+            formatBytes(progress.totalBytes()),
+            remaining
+        );
+    }
+
+    private static String formatBytes(long bytes) {
+        double gibibytes = bytes / (1024.0 * 1024.0 * 1024.0);
+        return gibibytes >= 1
+            ? String.format(Locale.ROOT, "%.2f GiB", gibibytes)
+            : String.format(Locale.ROOT, "%.1f MiB", bytes / (1024.0 * 1024.0));
+    }
+
+    private static String formatDuration(long seconds) {
+        long hours = seconds / 3600;
+        long minutes = seconds % 3600 / 60;
+        if (hours > 0) {
+            return hours + "h " + minutes + "m";
+        }
+        return minutes > 0 ? minutes + "m " + seconds % 60 + "s" : seconds + "s";
     }
 
     private static ProcessingProgressListener headlessProgress(boolean detailed) {

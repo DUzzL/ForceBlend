@@ -2,6 +2,12 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- Fabric and NeoForge servers now log the progress of the mandatory backup about every 10 seconds, with percent,
+  size and an estimated remaining time. Before, a large world showed nothing for hours after
+  "Creating a complete backup", which looked like a freeze.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin
