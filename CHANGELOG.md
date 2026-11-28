@@ -2,6 +2,12 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- Worlds upgraded from Minecraft 1.17 or older no longer stop the analysis. Chunks the game has not loaded since the
+  upgrade keep their coordinates in the old `Level` compound, and ForceBlend reported them as missing coordinates.
+  These chunks are still left unchanged for Minecraft's own upgrade, and a misplaced old chunk still stops the run.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin
