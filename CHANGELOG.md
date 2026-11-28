@@ -2,6 +2,13 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- Paper, Purpur and Spigot: `maximum-chunks-per-run` now limits the whole run, as the settings file says. Before, each
+  listed world got the full limit, so three worlds could change three times as many chunks.
+- The settings file shipped in the plugin JAR said to escape a Windows backslash as a single backslash. It now says
+  `\\`.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin

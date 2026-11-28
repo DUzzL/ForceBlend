@@ -144,6 +144,25 @@ class OfflinePreparationTest {
     }
 
     @Test
+    void theChunkLimitIsSharedByAllWorldsOfOneRun() throws IOException {
+        Path first = world("first", "1.18.2");
+        Path second = world("second", "1.18.2");
+        byte[] secondBefore = Files.readAllBytes(second.resolve("region/r.0.0.mca"));
+        ForceBlendConfig limited = new ForceBlendConfig(true, true, false, 1, 1, RunMode.ONCE);
+
+        OfflinePreparation.run(List.of(first, second), game, "1.18.2", limited, logger);
+
+        assertTrue(Files.isRegularFile(first.resolve("forceblend.json")));
+        assertFalse(Files.exists(second.resolve("forceblend.json")));
+        assertArrayEquals(secondBefore, Files.readAllBytes(second.resolve("region/r.0.0.mca")));
+
+        OfflinePreparation.run(List.of(first, second), game, "1.18.2", limited, logger);
+
+        assertTrue(Files.isRegularFile(second.resolve("forceblend.json")));
+        assertFalse(Arrays.equals(secondBefore, Files.readAllBytes(second.resolve("region/r.0.0.mca"))));
+    }
+
+    @Test
     void backsUpThenAppliesAndOnceModeDoesNotRepeat() throws IOException {
         Path world = world("1.18.2");
         byte[] before = Files.readAllBytes(world.resolve("region/r.0.0.mca"));
@@ -177,7 +196,11 @@ class OfflinePreparationTest {
         try (var files = Files.list(game.resolve("backups/forceblend/world"))) { return files.toList(); }
     }
     private Path world(String version) throws IOException {
-        Path world = Files.createDirectory(game.resolve("world"));
+        return world("world", version);
+    }
+
+    private Path world(String name, String version) throws IOException {
+        Path world = Files.createDirectory(game.resolve(name));
         Files.createDirectory(world.resolve("region"));
         Files.writeString(world.resolve("session.lock"), "☃");
         CompoundTag root = new CompoundTag();
