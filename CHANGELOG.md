@@ -2,6 +2,14 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- Rewritten region and `.mcc` files keep their file permissions. Before, they ended up readable by their owner only
+  (`rw-------`), which locked out other accounts that share the world, such as a server group, a map renderer or a
+  backup tool.
+- Rewritten `.mcc` files are flushed to disk before the region file that points to them is replaced, as the region
+  file itself already was.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin
