@@ -156,19 +156,22 @@ final class OfflinePreparation {
             @Override public void onRegionEvent(ProcessingRegionEvent event) { log.accept("Region: " + event); }
             @Override public void onChunkEvent(ChunkProcessingEvent event) { log.accept("Chunk: " + event); }
         };
+        // The limit counts modified chunks per invocation, so worlds later in the list share what is left of it.
+        long remainingChunks = config.hasChunkLimit() ? config.maximumChunksPerRun() : Long.MAX_VALUE;
         for (Path target : targets) {
             if (config.runMode() == RunMode.ONCE && WorldPreparationState.isComplete(target)) {
                 log.accept("Once mode skipped completed world: " + target.getFileName());
                 continue;
             }
             Path terrain = WorldTargets.terrainDirectory(target);
-            int maximum = config.hasChunkLimit() ? (int) Math.min(Integer.MAX_VALUE, config.maximumChunksPerRun())
+            int maximum = config.hasChunkLimit() ? (int) Math.min(Integer.MAX_VALUE, remainingChunks)
                     : ProcessingOptions.UNLIMITED_CHUNKS;
             var plan = WorldProcessor.analyze(target.getFileName().toString(), terrain,
                     profile,
                     new ProcessingOptions(WorkerBudget.forHeap(config.processingThreads(),
                             Runtime.getRuntime().availableProcessors(),
                             (int) (Runtime.getRuntime().maxMemory() / (1024L * 1024L))).threads(), maximum), progress);
+            remainingChunks -= plan.summary().selectedChunks();
             if (plan.summary().discoveredChunks() == 0) {
                 log.accept("No terrain found; completion was not recorded: " + target.getFileName());
                 continue;
