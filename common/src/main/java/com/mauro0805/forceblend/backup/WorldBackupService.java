@@ -40,9 +40,14 @@ public final class WorldBackupService {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    public static Path defaultBackupRoot(Path gameDirectory) {
+    /**
+     * Resolves links above the game directory first. Those are chosen by the user or the operating system, for
+     * example a launcher instance folder on another drive or /var on macOS. Links inside the game directory, such as
+     * a linked backups folder, are still rejected when the backup is created.
+     */
+    public static Path defaultBackupRoot(Path gameDirectory) throws IOException {
         Objects.requireNonNull(gameDirectory, "gameDirectory");
-        return gameDirectory.toAbsolutePath().normalize().resolve("backups").resolve("forceblend");
+        return gameDirectory.toAbsolutePath().normalize().toRealPath().resolve("backups").resolve("forceblend");
     }
 
     private static void validateSource(Path source) throws IOException {
@@ -110,6 +115,17 @@ public final class WorldBackupService {
             throw new IOException("The world is too large to represent backup progress safely", exception);
         }
         return new SourceManifest(List.copyOf(entries), totalFiles, totalBytes);
+    }
+
+    private static Path realPathOfExistingAncestor(Path path) throws IOException {
+        Path existing = path;
+        while (existing != null && !Files.exists(existing, LinkOption.NOFOLLOW_LINKS)) {
+            existing = existing.getParent();
+        }
+        if (existing == null) {
+            return path;
+        }
+        return existing.toRealPath().resolve(existing.relativize(path)).normalize();
     }
 
     private static void prepareBackupDirectory(Path backupRoot, Path worldBackupDirectory) throws IOException {
@@ -339,7 +355,11 @@ public final class WorldBackupService {
         Path source = worldDirectory.toAbsolutePath().normalize();
         Path normalizedBackupRoot = backupRoot.toAbsolutePath().normalize();
         validateSource(source);
-        if (normalizedBackupRoot.startsWith(source) || source.startsWith(normalizedBackupRoot)) {
+        // Compare resolved paths, so that links above either directory cannot hide an overlap.
+        Path realSource = source.toRealPath();
+        Path realBackupRoot = realPathOfExistingAncestor(normalizedBackupRoot);
+        if (normalizedBackupRoot.startsWith(source) || source.startsWith(normalizedBackupRoot)
+            || realBackupRoot.startsWith(realSource) || realSource.startsWith(realBackupRoot)) {
             throw new IOException("The backup directory must not overlap the world directory");
         }
 

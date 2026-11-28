@@ -253,4 +253,76 @@ final class WorldBackupServiceTest {
         assertTrue(exception.getMessage().contains("symbolic-link path component"));
         assertFalse(Files.exists(realBackupParent.resolve("forceblend")));
     }
+
+    @Test
+    void acceptsAGameDirectoryReachedThroughALinkedParent(@TempDir Path directory) throws IOException {
+        Path realInstances = Files.createDirectories(directory.resolve("real-instances"));
+        Path linkedInstances = directory.resolve("instances");
+        try {
+            Files.createSymbolicLink(linkedInstances, realInstances);
+        } catch (IOException | UnsupportedOperationException | SecurityException exception) {
+            Assumptions.assumeTrue(false, "Symbolic links are unavailable in this test environment");
+        }
+        Path game = Files.createDirectories(linkedInstances.resolve("pack"));
+        Path world = Files.createDirectories(game.resolve("saves").resolve("world"));
+        Files.writeString(world.resolve("level.dat"), "data", StandardCharsets.UTF_8);
+
+        BackupResult result = new WorldBackupService(FIXED_CLOCK).createBackup(
+            world,
+            WorldBackupService.defaultBackupRoot(game),
+            "world"
+        );
+
+        assertEquals(1, result.files());
+        assertTrue(result.archive().startsWith(realInstances.toRealPath().resolve("pack").resolve("backups")));
+    }
+
+    @Test
+    void stillRejectsALinkedBackupsFolderInsideTheGameDirectory(@TempDir Path directory) throws IOException {
+        Path game = Files.createDirectories(directory.resolve("game"));
+        Path world = Files.createDirectories(game.resolve("saves").resolve("world"));
+        Files.writeString(world.resolve("level.dat"), "data", StandardCharsets.UTF_8);
+        Path elsewhere = Files.createDirectories(directory.resolve("elsewhere"));
+        try {
+            Files.createSymbolicLink(game.resolve("backups"), elsewhere);
+        } catch (IOException | UnsupportedOperationException | SecurityException exception) {
+            Assumptions.assumeTrue(false, "Symbolic links are unavailable in this test environment");
+        }
+
+        IOException exception = assertThrows(
+            IOException.class,
+            () -> new WorldBackupService(FIXED_CLOCK).createBackup(
+                world,
+                WorldBackupService.defaultBackupRoot(game),
+                "world"
+            )
+        );
+
+        assertTrue(exception.getMessage().contains("symbolic-link path component"));
+        assertFalse(Files.exists(elsewhere.resolve("forceblend")));
+    }
+
+    @Test
+    void rejectsABackupRootThatOnlyOverlapsTheWorldThroughALink(@TempDir Path directory) throws IOException {
+        Path world = Files.createDirectories(directory.resolve("world"));
+        Files.writeString(world.resolve("level.dat"), "data", StandardCharsets.UTF_8);
+        Path linkedWorld = directory.resolve("world-link");
+        try {
+            Files.createSymbolicLink(linkedWorld, world);
+        } catch (IOException | UnsupportedOperationException | SecurityException exception) {
+            Assumptions.assumeTrue(false, "Symbolic links are unavailable in this test environment");
+        }
+
+        IOException exception = assertThrows(
+            IOException.class,
+            () -> new WorldBackupService(FIXED_CLOCK).createBackup(
+                world,
+                linkedWorld.resolve("backups"),
+                "world"
+            )
+        );
+
+        assertTrue(exception.getMessage().contains("must not overlap"));
+        assertFalse(Files.exists(world.resolve("backups")));
+    }
 }
