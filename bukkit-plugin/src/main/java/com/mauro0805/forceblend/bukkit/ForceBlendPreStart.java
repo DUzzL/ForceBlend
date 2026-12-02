@@ -41,10 +41,15 @@ public final class ForceBlendPreStart {
             if (!List.of("analyze", "prepare", "unchanged").contains(action)) {
                 throw new IllegalArgumentException("--action must be analyze, prepare or unchanged");
             }
-            if (!settings.processing().automaticProcessingEnabled() || "unchanged".equals(action)
-                    || ("prepare".equals(action) && !settings.preparationEnabled())) {
+            if (!settings.processing().automaticProcessingEnabled() || "unchanged".equals(action)) {
                 output.println("Automatic preparation is disabled or unchanged entry selected; no world data changed.");
                 return 0;
+            }
+            // Only reachable with an explicit --action prepare. Exit code 0 lets the startup script open the
+            // world, so a preparation that was asked for and not done must not report success.
+            if ("prepare".equals(action) && !settings.preparationEnabled()) {
+                throw new IllegalArgumentException("--action prepare was requested, but the settings file has"
+                        + " preparation-enabled=false. Set it to true, or remove --action prepare");
             }
             if (settings.worlds().isEmpty() || settings.version().isBlank()) {
                 throw new IllegalArgumentException("Set worlds and minecraft-version in the settings file or use --world and --minecraft-version");

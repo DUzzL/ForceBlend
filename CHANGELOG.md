@@ -2,6 +2,12 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- Plugin: the command before startup no longer exits with code 0 when `--action prepare` is given but the settings
+  file has `preparation-enabled=false`. It used to print that nothing changed and report success, so a startup
+  script opened the unprepared world. Without `--action`, `preparation-enabled=false` still skips quietly.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin
