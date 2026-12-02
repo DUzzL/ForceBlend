@@ -2,6 +2,13 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- The mod no longer prepares a world that another Minecraft instance has open. On a Fabric server it now takes
+  Minecraft's world lock for the whole preparation, so a second server started on a world that is already running
+  stops before any region file is replaced. On clients it checks the lock before analysing and again before
+  writing, and shows that the world is in use.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin
