@@ -135,6 +135,24 @@ final class OfflinePreparation {
         }
     }
 
+    /**
+     * Names the backup folder of a world. Worlds directly inside the container keep their folder name. Nested
+     * worlds include their parent folders, so that a/world and b/world do not share one backup folder.
+     */
+    static String backupName(Path container, Path target) {
+        try {
+            Path relative = container.toRealPath().relativize(target.toRealPath());
+            if (relative.getNameCount() > 1 && !relative.startsWith("..")) {
+                List<String> names = new ArrayList<>();
+                for (Path segment : relative) names.add(segment.toString());
+                return String.join("_", names);
+            }
+        } catch (IOException | IllegalArgumentException ignored) {
+            // Fall back to the folder name, which is what the backup used before.
+        }
+        return target.getFileName().toString();
+    }
+
     static void execute(List<Path> targets, Path backupBase, String version, ForceBlendConfig config,
                         Consumer<String> log, WorldLeases leases, boolean analysisOnly) throws IOException {
         var profile = SupportedMinecraftVersions.profileFor(version);
@@ -182,7 +200,7 @@ final class OfflinePreparation {
             leases.validate();
             long[] nextBackupLog = {0};
             var backup = new WorldBackupService().createBackup(target,
-                    WorldBackupService.defaultBackupRoot(backupBase), target.getFileName().toString(),
+                    WorldBackupService.defaultBackupRoot(backupBase), backupName(backupBase, target),
                     BackupCancellationToken.NEVER_CANCELLED, event -> {
                         long now = System.nanoTime();
                         if (now >= nextBackupLog[0] || event.completedFiles() == event.totalFiles()) {
