@@ -30,8 +30,10 @@ final class WorldSessionLockTest {
 
         WorldSessionLock.requireUnused(world);
         try (WorldSessionLock ignored = WorldSessionLock.acquire(world)) {
-            assertEquals("☃", Files.readString(world.resolve(WorldSessionLock.FILE_NAME)));
+            assertThrows(WorldInUseException.class, () -> WorldSessionLock.requireUnused(world));
         }
+        // Read only after the lock is gone: Windows does not let another handle read a locked file.
+        assertEquals("☃", Files.readString(world.resolve(WorldSessionLock.FILE_NAME)));
     }
 
     @Test
