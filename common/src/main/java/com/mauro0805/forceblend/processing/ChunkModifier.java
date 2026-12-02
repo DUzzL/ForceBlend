@@ -14,6 +14,7 @@ public final class ChunkModifier {
     public static final String BLENDING_DATA_KEY = "blending_data";
     public static final String MIN_SECTION_KEY = "min_section";
     public static final String MAX_SECTION_KEY = "max_section";
+    private static final String BLOCK_STATES_KEY = "block_states";
 
     private ChunkModifier() {
     }
@@ -111,19 +112,19 @@ public final class ChunkModifier {
             return null;
         }
 
-        int minimum = 0;
-        int maximum = 0;
+        int minimum = profile.minimumSection();
+        int maximum = profile.maximumSection();
         for (CompoundTag section : sections.asCompoundTagList()) {
             Tag<?> rawY = section.get("Y");
-            if (rawY instanceof NumberTag<?> y) {
+            // Minecraft also lists the sections directly below and above the world when they hold light. They
+            // have no blocks and are not part of the terrain that is blended.
+            if (rawY instanceof NumberTag<?> y && section.containsKey(BLOCK_STATES_KEY)) {
                 minimum = Math.min(minimum, y.asInt());
-                maximum = Math.max(maximum, y.asInt());
+                // max_section is exclusive: Minecraft's default Overworld ends at section 19 and stores 20.
+                maximum = Math.max(maximum, Math.addExact(y.asInt(), 1));
             }
         }
-        return new SectionRange(
-            Math.min(minimum, profile.minimumSection()),
-            Math.max(maximum, profile.maximumSection())
-        );
+        return new SectionRange(minimum, maximum);
     }
 
     private static int requireDataVersion(CompoundTag chunkTag) {
