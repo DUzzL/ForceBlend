@@ -1,5 +1,6 @@
 package com.mauro0805.forceblend.processing;
 
+import com.mauro0805.forceblend.DirectorySync;
 import com.mauro0805.forceblend.version.BlendingProfile;
 import net.querz.nbt.io.NBTSerializer;
 
@@ -279,6 +280,9 @@ public final class RegionScanner {
             applicationTasks,
             plan.options().effectiveThreadCount()
         );
+        // The caller records completion next. The renames that put the new region files in place have to be
+        // durable before that, or a power loss could leave a world marked as prepared with its old regions.
+        DirectorySync.force(plan.regionDirectory());
 
         int preparedChunks = 0;
         int repairedChunks = 0;
