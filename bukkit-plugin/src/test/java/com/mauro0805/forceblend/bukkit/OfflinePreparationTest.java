@@ -172,6 +172,27 @@ class OfflinePreparationTest {
         try (WorldLeases next = WorldLeases.acquire(List.of(world))) { next.validate(); }
     }
 
+    @Test
+    void nestedWorldsWithTheSameFolderNameGetSeparateBackupFolders() throws IOException {
+        Path first = Files.move(world("1.18.2"), Files.createDirectory(game.resolve("a")).resolve("world"));
+        Path second = Files.move(world("1.18.2"), Files.createDirectory(game.resolve("b")).resolve("world"));
+        assertEquals("a_world", OfflinePreparation.backupName(game, first));
+        assertEquals("world", OfflinePreparation.backupName(game, game.resolve("world")));
+
+        OfflinePreparation.run(List.of(first, second), game, "1.18.2", config(RunMode.ONCE), logger);
+
+        for (String name : List.of("a_world", "b_world")) {
+            try (var files = Files.list(game.resolve("backups/forceblend").resolve(name))) {
+                List<Path> archives = files.toList();
+                assertEquals(1, archives.size());
+                try (ZipFile zip = new ZipFile(archives.get(0).toFile())) {
+                    assertNotNull(zip.getEntry(name + "/region/r.0.0.mca"));
+                }
+            }
+        }
+        assertFalse(Files.exists(game.resolve("backups/forceblend/world")));
+    }
+
     private ForceBlendConfig config(RunMode mode) { return new ForceBlendConfig(true, true, false, 0, 1, mode); }
     private List<Path> backups() throws IOException {
         try (var files = Files.list(game.resolve("backups/forceblend/world"))) { return files.toList(); }
