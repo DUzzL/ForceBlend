@@ -22,6 +22,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Optional;
 
@@ -32,9 +33,39 @@ public final class WorldPreparer {
     private WorldPreparer() {
     }
 
-    public static Path overworldDirectory(Path worldDirectory) {
-        Path modern = worldDirectory.resolve(MODERN_OVERWORLD_PATH);
-        return Files.isDirectory(modern.resolve("region")) ? modern : worldDirectory;
+    /**
+     * Finds the directory that holds the Overworld's region folder.
+     *
+     * @throws IOException if a directory on the way to the region folder is a link. Following it would
+     *     rewrite terrain that belongs to a different location, which the world backup would not contain.
+     */
+    public static Path overworldDirectory(Path worldDirectory) throws IOException {
+        Path modernRegion = MODERN_OVERWORLD_PATH.resolve("region");
+        rejectLinkedDirectories(worldDirectory, modernRegion);
+        if (Files.isDirectory(worldDirectory.resolve(modernRegion), LinkOption.NOFOLLOW_LINKS)) {
+            return worldDirectory.resolve(MODERN_OVERWORLD_PATH);
+        }
+        rejectLinkedDirectories(worldDirectory, Path.of("region"));
+        return worldDirectory;
+    }
+
+    private static void rejectLinkedDirectories(Path worldDirectory, Path relative) throws IOException {
+        Path current = worldDirectory;
+        Path expected = null;
+        for (Path segment : relative) {
+            current = current.resolve(segment);
+            if (!Files.exists(current, LinkOption.NOFOLLOW_LINKS)) {
+                return;
+            }
+            if (expected == null) {
+                expected = worldDirectory.toRealPath();
+            }
+            expected = expected.resolve(segment);
+            // The real-path comparison also catches directory junctions, which are not symbolic links.
+            if (Files.isSymbolicLink(current) || !current.toRealPath().equals(expected)) {
+                throw new IOException("ForceBlend does not follow linked world directories: " + current);
+            }
+        }
     }
 
     public static boolean shouldSkip(Path worldDirectory, ForceBlendConfig config) throws IOException {
