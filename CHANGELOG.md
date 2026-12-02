@@ -2,6 +2,12 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- A `forceblend.json` that is empty or cut off no longer counts as "already prepared". ForceBlend only checked that
+  the file existed; now it has to contain the completion entry, and an incomplete file is replaced on the next
+  successful run. The old `forceblendonce.json` is still accepted as it is.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin
