@@ -2,6 +2,11 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- Plugin: `.forceblend-lease-*` folders left next to a world after the preparation was killed are removed the next
+  time that world is prepared. Before, they stayed forever.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -36,6 +37,7 @@ final class WorldLeases implements AutoCloseable {
                     FileLock lock = channel.tryLock();
                     if (lock == null) throw new IOException("World is locked by another process: " + world);
                     result.leases.add(new Lease(path, alias, directory, channel, lock));
+                    removeStaleLeases(world.getParent(), path, directory);
                 } catch (IOException | RuntimeException exception) {
                     if (channel != null) {
                         try { channel.close(); } catch (IOException cleanup) { exception.addSuppressed(cleanup); }
@@ -53,6 +55,35 @@ final class WorldLeases implements AutoCloseable {
         } catch (IOException | RuntimeException exception) {
             try { result.close(); } catch (IOException cleanup) { exception.addSuppressed(cleanup); }
             throw exception;
+        }
+    }
+
+    /**
+     * A worker that is killed leaves its lease folder behind. This process now holds the lock on the session
+     * file, so another folder that aliases the same file has no living owner. Folders that are empty, hold
+     * anything else or alias a different file are left alone because they cannot be attributed to this world.
+     */
+    private static void removeStaleLeases(Path parent, Path sessionLock, Path current) {
+        try (DirectoryStream<Path> candidates = Files.newDirectoryStream(parent, ".forceblend-lease-*")) {
+            for (Path candidate : candidates) {
+                try {
+                    Path alias = candidate.resolve("session.lock");
+                    if (candidate.equals(current) || !Files.isDirectory(candidate, LinkOption.NOFOLLOW_LINKS)
+                            || !Files.isRegularFile(alias, LinkOption.NOFOLLOW_LINKS)
+                            || !Files.isSameFile(alias, sessionLock)) {
+                        continue;
+                    }
+                    try (var entries = Files.list(candidate)) {
+                        if (entries.count() != 1) continue;
+                    }
+                    Files.delete(alias);
+                    Files.delete(candidate);
+                } catch (IOException | RuntimeException ignored) {
+                    // Leftovers are only clutter; failing to remove one must not stop the preparation.
+                }
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // Same as above.
         }
     }
 
