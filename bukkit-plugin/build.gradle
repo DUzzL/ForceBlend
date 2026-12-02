@@ -8,8 +8,15 @@ group = sharedProperties.getProperty('maven_group')
 version = sharedProperties.getProperty('mod_version')
 repositories {
     mavenCentral()
-    maven { url = 'https://jitpack.io' }
-    maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
+    // Each extra repository may only serve the one dependency that is taken from it.
+    maven {
+        url = 'https://jitpack.io'
+        content { includeGroup 'com.github.Querz' }
+    }
+    maven {
+        url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/'
+        content { includeGroup 'org.spigotmc' }
+    }
 }
 sourceSets {
     main {
