@@ -1,5 +1,7 @@
 package com.mauro0805.forceblend.backup;
 
+import com.mauro0805.forceblend.DirectorySync;
+
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
@@ -210,22 +212,52 @@ public final class WorldBackupService {
             if (!candidate.startsWith(directory)) {
                 throw new IOException("The generated backup path escapes its destination directory");
             }
-            boolean reserved = false;
-            try {
-                Files.createFile(candidate);
-                reserved = true;
-                moveAtomicallyReplacingReservation(source, candidate);
-                reserved = false;
+            // A taken name means a backup from the same second exists; both are kept using a numeric suffix.
+            if (publish(source, candidate, Files::createLink)) {
+                // The new entry has to be durable before the caller goes on to change the world.
+                DirectorySync.force(directory);
                 return candidate;
-            } catch (FileAlreadyExistsException ignored) {
-                // A backup from the same second already exists; retain both using a numeric suffix.
-            } finally {
-                if (reserved) {
-                    Files.deleteIfExists(candidate);
-                }
             }
         }
         throw new IOException("Could not allocate a unique world backup filename");
+    }
+
+    /**
+     * Gives the finished archive its final name without ever replacing an existing backup.
+     *
+     * @return {@code false} when the name is already taken
+     */
+    static boolean publish(Path source, Path candidate, LinkOperation link) throws IOException {
+        try {
+            // A hard link appears under the final name in one step, already complete, and fails when the name is
+            // taken. The caller removes the temporary name afterwards.
+            link.link(candidate, source);
+            return true;
+        } catch (FileAlreadyExistsException exception) {
+            return false;
+        } catch (IOException | UnsupportedOperationException | SecurityException exception) {
+            // No hard links here. Reserve the name with an empty file and move the archive over it; an interruption
+            // between those two steps can leave the empty file behind.
+        }
+        boolean reserved = false;
+        try {
+            Files.createFile(candidate);
+            reserved = true;
+            moveAtomicallyReplacingReservation(source, candidate);
+            reserved = false;
+            return true;
+        } catch (FileAlreadyExistsException ignored) {
+            return false;
+        } finally {
+            if (reserved) {
+                Files.deleteIfExists(candidate);
+            }
+        }
+    }
+
+    @FunctionalInterface
+    interface LinkOperation {
+        void link(Path link, Path existing) throws IOException;
     }
 
     private static void moveAtomicallyReplacingReservation(Path source, Path target) throws IOException {
