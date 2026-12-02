@@ -2,6 +2,12 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- When one region cannot be written, regions that are still waiting are no longer started. Before, ForceBlend could
+  go on rewriting many more regions before it reported the failure. Regions that are already being written at that
+  moment are still completed.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin
