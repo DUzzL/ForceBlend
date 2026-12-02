@@ -2,6 +2,12 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- Chunks from before 1.18 that Minecraft has already upgraded and is still regenerating below Y=0 keep the blending
+  marker Minecraft gave them. ForceBlend treated it as a leftover of its own and removed it, so those chunks lost
+  their blending.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin

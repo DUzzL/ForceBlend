@@ -11,6 +11,7 @@ import java.util.Objects;
  */
 public final class ChunkModifier {
     public static final String DATA_VERSION_KEY = "DataVersion";
+    private static final String BELOW_ZERO_RETROGEN_KEY = "below_zero_retrogen";
     public static final String BLENDING_DATA_KEY = "blending_data";
     public static final String MIN_SECTION_KEY = "min_section";
     public static final String MAX_SECTION_KEY = "max_section";
@@ -20,7 +21,8 @@ public final class ChunkModifier {
 
     /**
      * Applies Minecraft's marker to eligible chunks and removes it from incomplete chunks.
-     * Chunks older than the 1.18 format are left for Minecraft's native data fixer.
+     * Chunks older than the 1.18 format are left for Minecraft's native data fixer, and so are chunks
+     * Minecraft has already upgraded from that format and is still regenerating below Y=0.
      *
      * @return the precise outcome used for transactional writes and diagnostics
      */
@@ -34,6 +36,9 @@ public final class ChunkModifier {
         }
 
         if (!ChunkStatusPolicy.isEligibleForBlending(chunkTag)) {
+            if (isAwaitingBelowZeroRetrogen(chunkTag)) {
+                return ChunkModification.SKIPPED_INCOMPLETE;
+            }
             return chunkTag.remove(BLENDING_DATA_KEY) == null
                 ? ChunkModification.SKIPPED_INCOMPLETE
                 : ChunkModification.REPAIRED_UNSAFE_MARKER;
@@ -69,6 +74,7 @@ public final class ChunkModifier {
         boolean completeTerrain = ChunkStatusPolicy.isEligibleForBlending(chunkTag);
         boolean unsafeMarker = dataVersion >= profile.minimumDirectDataVersion()
             && !completeTerrain
+            && !isAwaitingBelowZeroRetrogen(chunkTag)
             && chunkTag.containsKey(BLENDING_DATA_KEY);
         return new ChunkInspection(completeTerrain, unsafeMarker);
     }
@@ -124,6 +130,15 @@ public final class ChunkModifier {
             Math.min(minimum, profile.minimumSection()),
             Math.max(maximum, profile.maximumSection())
         );
+    }
+
+    /**
+     * Minecraft's own upgrade of a pre-1.18 chunk resets the status, records the status to return to in
+     * {@code below_zero_retrogen} and adds the blending marker in the same step. That marker belongs to
+     * Minecraft: without it the old terrain is no longer blended into the terrain generated around it.
+     */
+    private static boolean isAwaitingBelowZeroRetrogen(CompoundTag chunkTag) {
+        return chunkTag.get(BELOW_ZERO_RETROGEN_KEY) instanceof CompoundTag;
     }
 
     private static int requireDataVersion(CompoundTag chunkTag) {
