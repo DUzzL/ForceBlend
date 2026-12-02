@@ -2,6 +2,12 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- The vertical range written into prepared chunks now follows Minecraft's own format. Light-only sections just
+  below and above the world no longer lower `min_section` to -5, which also made ForceBlend rewrite chunks
+  Minecraft had already marked. In worlds taller than the default, `max_section` was one section too low.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin
