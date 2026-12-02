@@ -1,6 +1,8 @@
 package com.mauro0805.forceblend.client;
 
+import com.mauro0805.forceblend.WorldInUseException;
 import com.mauro0805.forceblend.WorldPreparer;
+import com.mauro0805.forceblend.WorldSessionLock;
 import com.mauro0805.forceblend.backup.BackupProgress;
 import com.mauro0805.forceblend.client.config.ForceBlendConfigController;
 import com.mauro0805.forceblend.client.ui.NativeScreen;
@@ -106,6 +108,7 @@ public final class WorldOpenWorkflow {
         void analyze() {
             showProgress();
             background(() -> {
+                WorldSessionLock.requireUnused(world);
                 ProcessingPlan plan = WorldPreparer.analyze(levelId, world, version, config, listener());
                 dispatch(() -> choose(plan));
             });
@@ -149,6 +152,8 @@ public final class WorldOpenWorkflow {
                 "Waiting for processing", "ETA: estimating...", 0));
             showProgress();
             background(() -> {
+                // The player may have looked at the previous screen for a while; check again before writing.
+                WorldSessionLock.requireUnused(world);
                 ProcessingReport report = WorldPreparer.apply(plan, world, game, config, backup,
                     this::backupProgress, listener());
                 WorldPreparer.LOGGER.info("ForceBlend completed '{}': {} chunks prepared, {} repaired, {} deferred",
@@ -265,7 +270,9 @@ public final class WorldOpenWorkflow {
             NativeScreen screen = new NativeScreen("ForceBlend failed");
             screen.content(view -> {
                 view.line("ForceBlend could not prepare this world");
-                view.line(exception.getClass().getSimpleName() + ": see latest.log for details");
+                view.line(exception instanceof WorldInUseException
+                    ? "It is open in another Minecraft instance. Close it there first."
+                    : exception.getClass().getSimpleName() + ": see latest.log for details");
                 view.line("The world has not been opened.");
                 view.button("Return to world selection", this::cancel);
             }).onClose(this::cancel);

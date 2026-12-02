@@ -100,6 +100,21 @@ final class WorldPreparerTest {
     }
 
     @Test
+    void theBackupAndThePreparationRunWhileTheWorldLockIsHeld(@TempDir Path game) throws Exception {
+        Path world = Files.createDirectories(game.resolve("world"));
+        writeChunk(world, 0);
+
+        try (WorldSessionLock ignored = WorldSessionLock.acquire(world)) {
+            assertEquals(1, WorldPreparer.prepare("world", world, game, "26.3").orElseThrow().preparedChunks());
+        }
+
+        assertTrue(WorldPreparationState.isComplete(world));
+        try (ZipFile zip = new ZipFile(backups(game).get(0).toFile())) {
+            assertNull(zip.getEntry("world/" + WorldSessionLock.FILE_NAME));
+        }
+    }
+
+    @Test
     void disabledHeadlessProcessingDoesNotWriteWorldState(@TempDir Path game) throws Exception {
         Path world = Files.createDirectories(game.resolve("world"));
         Path region = writeChunk(world, 0);
