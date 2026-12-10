@@ -18,6 +18,10 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
   time. This applies to Fabric and NeoForge servers and to the Paper, Purpur and Spigot plugin.
 - In once mode, a world that needs no changes is now marked as done on the client too, as on servers. Before, every
   opening scanned the whole world again and asked again.
+- Backups no longer fail when the game directory is reached through a symbolic link, for example a launcher
+  instance folder moved to another drive. Links above the game directory are resolved first. A linked `backups`
+  folder inside the game directory is still refused, and the check that the backup does not overlap the world now
+  also compares the resolved paths.
 
 ## 1.3.0 - 2026-11-14
 
