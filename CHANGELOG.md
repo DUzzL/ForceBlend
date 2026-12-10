@@ -27,6 +27,11 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 - Worlds upgraded from Minecraft 1.17 or older no longer stop the analysis. Chunks the game has not loaded since the
   upgrade keep their coordinates in the old `Level` compound, and ForceBlend reported them as missing coordinates.
   These chunks are still left unchanged for Minecraft's own upgrade, and a misplaced old chunk still stops the run.
+- Rewritten region and `.mcc` files keep their file permissions. Before, they ended up readable by their owner only
+  (`rw-------`), which locked out other accounts that share the world, such as a server group, a map renderer or a
+  backup tool.
+- Rewritten `.mcc` files are flushed to disk before the region file that points to them is replaced, as the region
+  file itself already was.
 
 ## 1.3.0 - 2026-11-14
 
