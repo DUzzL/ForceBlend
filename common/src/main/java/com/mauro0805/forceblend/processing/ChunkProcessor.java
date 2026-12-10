@@ -27,7 +27,7 @@ final class ChunkProcessor {
         if (!(namedTag.getTag() instanceof CompoundTag chunkTag)) {
             throw new IOException("Chunk NBT root is not a compound tag");
         }
-        validateStoredPosition(chunkTag, expectedX, expectedZ);
+        validateStoredPosition(chunkTag, expectedX, expectedZ, profile);
 
         final ChunkModification modification;
         try {
@@ -50,7 +50,7 @@ final class ChunkProcessor {
         if (!(namedTag.getTag() instanceof CompoundTag chunkTag)) {
             throw new IOException("Chunk NBT root is not a compound tag");
         }
-        validateStoredPosition(chunkTag, expectedX, expectedZ);
+        validateStoredPosition(chunkTag, expectedX, expectedZ, profile);
         try {
             return ChunkModifier.inspect(chunkTag, profile);
         } catch (IllegalArgumentException exception) {
@@ -74,7 +74,7 @@ final class ChunkProcessor {
         if (!(namedTag.getTag() instanceof CompoundTag chunkTag)) {
             throw new IOException("Chunk NBT root is not a compound tag");
         }
-        validateStoredPosition(chunkTag, expectedX, expectedZ);
+        validateStoredPosition(chunkTag, expectedX, expectedZ, profile);
         try {
             ChunkModifier.ChunkInspection inspection = ChunkModifier.inspect(chunkTag, profile);
             ChunkModification modification = ChunkModifier.apply(chunkTag, profile);
@@ -84,9 +84,23 @@ final class ChunkProcessor {
         }
     }
 
-    private static void validateStoredPosition(CompoundTag chunkTag, int expectedX, int expectedZ) throws IOException {
-        Tag<?> rawXPos = chunkTag.get("xPos");
-        Tag<?> rawZPos = chunkTag.get("zPos");
+    private static void validateStoredPosition(
+        CompoundTag chunkTag,
+        int expectedX,
+        int expectedZ,
+        BlendingProfile profile
+    ) throws IOException {
+        CompoundTag positionTag = chunkTag;
+        // Chunks saved before 1.18 keep their coordinates in a Level compound. They are left for Minecraft's own
+        // upgrade, but their position is still checked so that a misplaced chunk aborts the analysis.
+        if (!(chunkTag.get("xPos") instanceof IntTag)
+            && chunkTag.get("DataVersion") instanceof IntTag dataVersion
+            && dataVersion.asInt() < profile.minimumDirectDataVersion()
+            && chunkTag.get("Level") instanceof CompoundTag level) {
+            positionTag = level;
+        }
+        Tag<?> rawXPos = positionTag.get("xPos");
+        Tag<?> rawZPos = positionTag.get("zPos");
         if (!(rawXPos instanceof IntTag xPos) || !(rawZPos instanceof IntTag zPos)) {
             throw new IOException("Chunk is missing integer xPos/zPos coordinates");
         }

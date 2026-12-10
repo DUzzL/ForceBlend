@@ -24,6 +24,9 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
   also compares the resolved paths.
 - If preparation on the client stops with an error such as running out of memory, the failure screen now appears.
   Before, the progress screen stayed open for good and no world could be opened until Minecraft was restarted.
+- Worlds upgraded from Minecraft 1.17 or older no longer stop the analysis. Chunks the game has not loaded since the
+  upgrade keep their coordinates in the old `Level` compound, and ForceBlend reported them as missing coordinates.
+  These chunks are still left unchanged for Minecraft's own upgrade, and a misplaced old chunk still stops the run.
 
 ## 1.3.0 - 2026-11-14
 
