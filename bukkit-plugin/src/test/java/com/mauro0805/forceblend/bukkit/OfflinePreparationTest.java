@@ -52,7 +52,7 @@ class OfflinePreparationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1.17", "1.22", "26.4", "26.2-snapshot"})
+    @ValueSource(strings = {"1.17", "1.22", "26.5", "26.2-snapshot"})
     void completionNeverBypassesUnsupportedVersionRefusal(String version) throws IOException {
         Path world = world(version);
         WorldPreparationState.markComplete(world);
