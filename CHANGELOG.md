@@ -67,6 +67,8 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 - Plugin: worlds in different subfolders that share a folder name, such as `a/world` and `b/world`, no longer write
   their backups into the same folder. Their backups now go to `backups/forceblend/a_world/` and
   `backups/forceblend/b_world/`. Worlds directly in the world container keep their backup folder.
+- Plugin: `.forceblend-lease-*` folders left next to a world after the preparation was killed are removed the next
+  time that world is prepared. Before, they stayed forever.
 
 ## 1.3.0 - 2026-11-14
 
