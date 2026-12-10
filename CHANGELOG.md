@@ -10,6 +10,9 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
   Empty files are only logged at debug level. Files between 1 and 8191 bytes get one warning each. Both kinds are
   counted in the summary and are never written, extended or deleted. Any other damage to a region still stops
   preparation safely.
+- Fabric and NeoForge servers now log the progress of the mandatory backup about every 10 seconds, with percent,
+  size and an estimated remaining time. Before, a large world showed nothing for hours after
+  "Creating a complete backup", which looked like a freeze.
 
 ## 1.3.0 - 2026-11-14
 
