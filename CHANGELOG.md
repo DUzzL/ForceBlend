@@ -49,6 +49,12 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 - Plugin: the command before startup no longer exits with code 0 when `--action prepare` is given but the settings
   file has `preparation-enabled=false`. It used to print that nothing changed and report success, so a startup
   script opened the unprepared world. Without `--action`, `preparation-enabled=false` still skips quietly.
+- A backup no longer shows up under its final name as an empty file first. If ForceBlend was killed at exactly that
+  moment, a 0-byte ZIP with a valid backup name stayed behind. The archive now appears complete in one step where
+  the file system supports hard links.
+- The backup folder and the region folder are flushed to disk before the next step relies on them, so a power loss
+  right after a run is less likely to leave a world marked as prepared with its old region files. This has no
+  effect on Windows.
 
 ## 1.3.0 - 2026-11-14
 
