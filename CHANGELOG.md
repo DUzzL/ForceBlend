@@ -2,6 +2,12 @@
 
 Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 
+## Unreleased
+
+- The Fabric mod supports Minecraft 26.4. Minecraft 26.4 stores a chunk's generation status as `status` instead of
+  `Status`; ForceBlend read only the old name, so in a world saved by 26.4 it found no complete chunks and removed
+  Minecraft's own blending marker from them. Both names are read now. The NeoForge mod stays at 1.20.6-26.3.
+
 ## 1.3.0 - 2026-11-14
 
 ### Paper, Purpur and Spigot plugin
