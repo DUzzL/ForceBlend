@@ -55,6 +55,9 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 - The backup folder and the region folder are flushed to disk before the next step relies on them, so a power loss
   right after a run is less likely to leave a world marked as prepared with its old region files. This has no
   effect on Windows.
+- When one region cannot be written, regions that are still waiting are no longer started. Before, ForceBlend could
+  go on rewriting many more regions before it reported the failure. Regions that are already being written at that
+  moment are still completed.
 
 ## 1.3.0 - 2026-11-14
 
