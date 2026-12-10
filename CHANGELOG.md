@@ -64,6 +64,9 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 - A `forceblend.json` that is empty or cut off no longer counts as "already prepared". ForceBlend only checked that
   the file existed; now it has to contain the completion entry, and an incomplete file is replaced on the next
   successful run. The old `forceblendonce.json` is still accepted as it is.
+- Plugin: worlds in different subfolders that share a folder name, such as `a/world` and `b/world`, no longer write
+  their backups into the same folder. Their backups now go to `backups/forceblend/a_world/` and
+  `backups/forceblend/b_world/`. Worlds directly in the world container keep their backup folder.
 
 ## 1.3.0 - 2026-11-14
 
