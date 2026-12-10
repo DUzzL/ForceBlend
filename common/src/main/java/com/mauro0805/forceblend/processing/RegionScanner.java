@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -1039,11 +1040,26 @@ public final class RegionScanner {
             return thread;
         });
         List<Future<T>> futures = new ArrayList<>(tasks.size());
+        // Results are collected in submission order, so a failure is only seen once every earlier task has
+        // finished. Until then the pool would keep starting queued tasks, and while regions are applied each of
+        // them rewrites one more region of a world that is already known to be only partly prepared.
+        AtomicBoolean failed = new AtomicBoolean();
         try {
             for (Callable<T> task : tasks) {
-                futures.add(executor.submit(task));
+                futures.add(executor.submit(() -> {
+                    if (failed.get()) {
+                        throw new NotStartedException();
+                    }
+                    try {
+                        return task.call();
+                    } catch (Exception | Error failure) {
+                        failed.set(true);
+                        throw failure;
+                    }
+                }));
             }
             List<T> results = new ArrayList<>(Collections.nCopies(tasks.size(), null));
+            NotStartedException notStarted = null;
             for (int index = 0; index < futures.size(); index++) {
                 try {
                     results.set(index, futures.get(index).get());
@@ -1052,8 +1068,13 @@ public final class RegionScanner {
                     cancelAll(futures);
                     throw new IOException("ForceBlend processing was interrupted", exception);
                 } catch (ExecutionException exception) {
-                    cancelAll(futures);
                     Throwable cause = exception.getCause();
+                    if (cause instanceof NotStartedException skipped) {
+                        // Keep looking for the failure that caused the skip; that one is reported.
+                        notStarted = skipped;
+                        continue;
+                    }
+                    cancelAll(futures);
                     if (cause instanceof IOException ioException) {
                         throw ioException;
                     }
@@ -1062,6 +1083,9 @@ public final class RegionScanner {
                     }
                     throw new IOException("ForceBlend worker failed", cause);
                 }
+            }
+            if (notStarted != null) {
+                throw notStarted;
             }
             return Collections.unmodifiableList(results);
         } finally {
@@ -1077,6 +1101,12 @@ public final class RegionScanner {
             if (restoreInterrupt) {
                 Thread.currentThread().interrupt();
             }
+        }
+    }
+
+    private static final class NotStartedException extends IOException {
+        private NotStartedException() {
+            super("Not started because another ForceBlend worker failed");
         }
     }
 
