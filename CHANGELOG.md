@@ -7,6 +7,9 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 - Chunks from before 1.18 that Minecraft has already upgraded and is still regenerating below Y=0 keep the blending
   marker Minecraft gave them. ForceBlend treated it as a leftover of its own and removed it, so those chunks lost
   their blending.
+- The same applies to chunks Minecraft 26.4 has upgraded from an older release. 26.4 stores the target status in
+  `retrogen` instead of `below_zero_retrogen` and does this for every upgraded chunk, so after opening an older
+  world in 26.4, many chunks around the explored area are in this state.
 
 ## 1.3.0 - 2026-11-14
 
