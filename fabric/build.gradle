@@ -45,6 +45,8 @@ repositories {
     maven {
         name = "JitPack"
         url = "https://jitpack.io"
+        // JitPack may only serve the one dependency that is taken from it.
+        content { includeGroup "com.github.Querz" }
     }
 }
 
