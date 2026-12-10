@@ -13,6 +13,11 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 - Fabric and NeoForge servers now log the progress of the mandatory backup about every 10 seconds, with percent,
   size and an estimated remaining time. Before, a large world showed nothing for hours after
   "Creating a complete backup", which looked like a freeze.
+- No backup is made when no chunk needs changes. Before, servers in every-open mode wrote a full world ZIP on every
+  start even though nothing was written afterwards, and old backups are never removed, so the disk filled up over
+  time. This applies to Fabric and NeoForge servers and to the Paper, Purpur and Spigot plugin.
+- In once mode, a world that needs no changes is now marked as done on the client too, as on servers. Before, every
+  opening scanned the whole world again and asked again.
 
 ## 1.3.0 - 2026-11-14
 
