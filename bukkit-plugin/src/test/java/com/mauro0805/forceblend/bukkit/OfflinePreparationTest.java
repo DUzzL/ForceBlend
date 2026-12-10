@@ -102,8 +102,9 @@ class OfflinePreparationTest {
             assertEquals(0, ForceBlendPreStart.execute(args, output, output));
             assertFalse(Files.exists(world.resolve("forceblend.json")));
             assertEquals(1, backups().size());
+            // The only chunk is prepared now, so the second run changes nothing and needs no backup.
             assertEquals(0, ForceBlendPreStart.execute(args, output, output));
-            assertEquals(2, backups().size());
+            assertEquals(1, backups().size());
         }
     }
 
@@ -141,6 +142,19 @@ class OfflinePreparationTest {
             assertTrue(Thread.currentThread().isInterrupted());
             assertFalse(Files.exists(game.resolve("backups")));
         } finally { Thread.interrupted(); }
+    }
+
+    @Test
+    void everyOpenModeSkipsTheBackupWhenNothingNeedsChanges() throws IOException {
+        Path world = world("1.18.2");
+        OfflinePreparation.run(List.of(world), game, "1.18.2", config(RunMode.EVERY_OPEN), logger);
+        assertEquals(1, backups().size());
+        byte[] prepared = Files.readAllBytes(world.resolve("region/r.0.0.mca"));
+
+        OfflinePreparation.run(List.of(world), game, "1.18.2", config(RunMode.EVERY_OPEN), logger);
+
+        assertArrayEquals(prepared, Files.readAllBytes(world.resolve("region/r.0.0.mca")));
+        assertEquals(1, backups().size());
     }
 
     @Test
