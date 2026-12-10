@@ -46,6 +46,9 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 - The vertical range written into prepared chunks now follows Minecraft's own format. Light-only sections just
   below and above the world no longer lower `min_section` to -5, which also made ForceBlend rewrite chunks
   Minecraft had already marked. In worlds taller than the default, `max_section` was one section too low.
+- Plugin: the command before startup no longer exits with code 0 when `--action prepare` is given but the settings
+  file has `preparation-enabled=false`. It used to print that nothing changed and report success, so a startup
+  script opened the unprepared world. Without `--action`, `preparation-enabled=false` still skips quietly.
 
 ## 1.3.0 - 2026-11-14
 
