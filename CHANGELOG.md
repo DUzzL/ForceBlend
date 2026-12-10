@@ -40,6 +40,9 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
   Minecraft's world lock for the whole preparation, so a second server started on a world that is already running
   stops before any region file is replaced. On clients it checks the lock before analysing and again before
   writing, and shows that the world is in use.
+- Chunks from before 1.18 that Minecraft has already upgraded and is still regenerating below Y=0 keep the blending
+  marker Minecraft gave them. ForceBlend treated it as a leftover of its own and removed it, so those chunks lost
+  their blending.
 
 ## 1.3.0 - 2026-11-14
 
