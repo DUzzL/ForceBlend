@@ -13,6 +13,7 @@ import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -120,7 +121,7 @@ public final class ForceBlendWorldAudit {
                 }
 
                 chunks[0]++;
-                String status = chunkTag.getString("Status");
+                String status = Objects.requireNonNullElse(ChunkStatusPolicy.status(chunkTag), "");
                 statuses.merge(status.isBlank() ? "<missing>" : status, 1, Integer::sum);
                 String marker = markerKind(chunkTag);
                 markers.merge(marker, 1, Integer::sum);

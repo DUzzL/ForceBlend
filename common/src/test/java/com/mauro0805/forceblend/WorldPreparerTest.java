@@ -140,12 +140,13 @@ final class WorldPreparerTest {
 
     @Test
     void versionRangeIncludesTheAudited26xFamily() {
-        for (String version : List.of("26.1", "26.1.2", "26.2", "26.3")) {
+        for (String version : List.of("26.1", "26.1.2", "26.2", "26.3", "26.4")) {
             assertEquals(BlendingDataFormat.SECTION_RANGE, SupportedMinecraftVersions.profileFor(version).format());
         }
         assertEquals(BlendingDataFormat.LEGACY_OLD_NOISE, SupportedMinecraftVersions.profileFor("1.18.2").format());
-        assertThrows(IllegalArgumentException.class, () -> SupportedMinecraftVersions.profileFor("26.4"));
+        assertThrows(IllegalArgumentException.class, () -> SupportedMinecraftVersions.profileFor("26.5"));
         assertThrows(IllegalArgumentException.class, () -> SupportedMinecraftVersions.profileFor("26.3.1"));
+        assertThrows(IllegalArgumentException.class, () -> SupportedMinecraftVersions.profileFor("26.4.1"));
     }
 
     private static void saveConfig(Path game, ForceBlendConfig config) throws IOException {
