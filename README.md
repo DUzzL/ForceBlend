@@ -13,7 +13,7 @@ for your platform:
 
 | File | Platform |
 |---|---|
-| `ForceBlend-1.3.0.jar` | Fabric, Minecraft 1.18-1.21.11 and 26.1-26.3 |
+| `ForceBlend-1.3.0.jar` | Fabric, Minecraft 1.18-1.21.11 and 26.1-26.4 |
 | `ForceBlend-neoforge-1.3.0.jar` | NeoForge, Minecraft 1.20.6-26.3 |
 | `ForceBlend-bukkit-1.3.0.jar` | Paper, Purpur and Spigot servers (read the server section below first) |
 
