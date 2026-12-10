@@ -180,13 +180,15 @@ final class OfflinePreparation {
                 logShortRegionFile(file, log);
             }
         };
+        // The limit counts modified chunks per invocation, so worlds later in the list share what is left of it.
+        long remainingChunks = config.hasChunkLimit() ? config.maximumChunksPerRun() : Long.MAX_VALUE;
         for (Path target : targets) {
             if (config.runMode() == RunMode.ONCE && WorldPreparationState.isComplete(target)) {
                 log.accept("Once mode skipped completed world: " + target.getFileName());
                 continue;
             }
             Path terrain = WorldTargets.terrainDirectory(target);
-            int maximum = config.hasChunkLimit() ? (int) Math.min(Integer.MAX_VALUE, config.maximumChunksPerRun())
+            int maximum = config.hasChunkLimit() ? (int) Math.min(Integer.MAX_VALUE, remainingChunks)
                     : ProcessingOptions.UNLIMITED_CHUNKS;
             var plan = WorldProcessor.analyze(target.getFileName().toString(), terrain,
                     profile,
@@ -197,6 +199,7 @@ final class OfflinePreparation {
                 log.accept("Region files without chunks left unchanged: empty=" + plan.summary().emptyRegionFiles()
                         + "; truncated=" + plan.summary().truncatedRegionFiles());
             }
+            remainingChunks -= plan.summary().selectedChunks();
             if (plan.summary().discoveredChunks() == 0) {
                 log.accept("No terrain found; completion was not recorded: " + target.getFileName());
                 continue;
