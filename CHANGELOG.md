@@ -43,6 +43,9 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 - Chunks from before 1.18 that Minecraft has already upgraded and is still regenerating below Y=0 keep the blending
   marker Minecraft gave them. ForceBlend treated it as a leftover of its own and removed it, so those chunks lost
   their blending.
+- The vertical range written into prepared chunks now follows Minecraft's own format. Light-only sections just
+  below and above the world no longer lower `min_section` to -5, which also made ForceBlend rewrite chunks
+  Minecraft had already marked. In worlds taller than the default, `max_section` was one section too low.
 
 ## 1.3.0 - 2026-11-14
 
