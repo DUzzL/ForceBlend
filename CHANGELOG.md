@@ -76,8 +76,8 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
   `retrogen` instead of `below_zero_retrogen` and does this for every upgraded chunk, so after opening an older
   world in 26.4, many chunks around the explored area are in this state.
 - The Fabric mod also supports Minecraft 26.4.1. Its chunk format matches 26.4; 26.4.1 only adds a data fixer that
-  drops the stored heightmaps of older chunks. ForceBlend already removes the heightmaps of every chunk it changes,
-  so both steps lead to the same result. 26.4.2 and later stay rejected until they are checked.
+  drops the stored heightmaps of older chunks. ForceBlend does not read heightmaps and already removes them from every
+  chunk it prepares for blending. 26.4.2 and later stay rejected until they are checked.
 
 ## 1.3.0 - 2026-11-14
 
