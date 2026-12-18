@@ -7,6 +7,9 @@ Original mod by Mauro0805. Maintained by Mauro0805 and SasnycoN (valcheffnet).
 - The Fabric mod supports Minecraft 26.4. Minecraft 26.4 stores a chunk's generation status as `status` instead of
   `Status`; ForceBlend read only the old name, so in a world saved by 26.4 it found no complete chunks and removed
   Minecraft's own blending marker from them. Both names are read now. The NeoForge mod stays at 1.20.6-26.3.
+- The Fabric mod also supports Minecraft 26.4.1. Its chunk format matches 26.4; 26.4.1 only adds a data fixer that
+  drops the stored heightmaps of older chunks. ForceBlend already removes the heightmaps of every chunk it changes,
+  so both steps lead to the same result. 26.4.2 and later stay rejected until they are checked.
 
 ## 1.3.0 - 2026-11-14
 
